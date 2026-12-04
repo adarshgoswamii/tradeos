@@ -67,8 +67,10 @@ function perform(action, message) {
   } catch {
     feedback("storage", "This browser could not persist changes. They remain available until reload.", true);
   }
+  const previousFocus = document.activeElement;
   render();
   feedback("status", message);
+  if (previousFocus && !previousFocus.isConnected) $("status").focus();
   return true;
 }
 

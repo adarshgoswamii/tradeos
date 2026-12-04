@@ -25,6 +25,7 @@ test("creates a supplier, submits a request, approves it, and issues one order",
     await page.getByLabel("Sample role").selectOption("approver");
     await request.getByRole("button", { name: "Approve request" }).click();
     assert.equal(await request.locator(".state").textContent(), "Approved");
+    assert.equal(await page.locator(":focus").getAttribute("id"), "status");
     await page.getByLabel("Sample role").selectOption("buyer");
     await request.getByRole("button", { name: "Issue purchase order" }).click();
     assert.equal(await request.locator(".state").textContent(), "Ordered · PO-3");
