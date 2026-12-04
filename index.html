@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradeOS | Procurement workspace</title>
+  <meta name="description" content="A sample procurement workflow for suppliers, approvals, and purchase orders.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header><div class="wrap top"><a href="./" class="brand">TradeOS</a><a href="https://github.com/adarshgoswamii/tradeos">Source code</a></div></header>
+  <main class="wrap" id="workspace" tabindex="-1">
+    <div class="intro">
+      <div><h1>Procurement workspace</h1>
+        <p>Follow synthetic purchase requests from submission through approval and order issuance.</p></div>
+      <label>Sample role<select id="role">
+        <option value="requester">Requester</option><option value="approver">Approver</option><option value="buyer">Buyer</option>
+      </select></label>
+    </div>
+    <p class="muted">Role switching simulates a review workflow in this browser.</p>
+    <p id="status" role="status" class="feedback"></p>
+    <p id="storage" role="status" class="feedback" hidden></p>
+    <dl id="totals"></dl>
+    <div class="workspace">
+      <div>
+        <section aria-labelledby="requests-heading">
+          <h2 id="requests-heading">Purchase requests</h2>
+          <form id="request-form">
+            <label>Request title<input id="title" maxlength="100" required></label>
+            <label>Supplier<select id="supplier" required></select></label>
+            <label>Amount (INR)<input id="amount" inputmode="decimal" required maxlength="11"></label>
+            <button type="submit">Submit request</button>
+          </form>
+          <div class="filters">
+            <label>Search requests<input type="search" id="search" placeholder="Title, supplier or ID"></label>
+            <label>Status<select id="filter"><option value="">All statuses</option><option>Pending</option>
+              <option>Approved</option><option>Rejected</option><option>Ordered</option></select></label>
+          </div>
+          <div id="requests"></div>
+        </section>
+      </div>
+      <aside>
+        <section aria-labelledby="supplier-heading">
+          <h2 id="supplier-heading">Suppliers</h2>
+          <form id="supplier-form" hidden>
+            <label>Supplier name<input id="supplier-name" maxlength="60" required></label>
+            <button type="submit">Add supplier</button>
+          </form>
+          <ul id="suppliers"></ul>
+        </section>
+        <section aria-labelledby="audit-heading">
+          <h2 id="audit-heading">Activity log</h2>
+          <ol id="history"></ol>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
