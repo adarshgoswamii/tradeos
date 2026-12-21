@@ -1,3 +1,4 @@
+import { saveLog } from "./journal.mjs";
 import { applyAction, filterRequests, replay } from "./procurement.mjs";
 
 const seedTime = Date.UTC(2026, 10, 20, 9);
@@ -12,6 +13,9 @@ const key = "tradeos.procurement.v1";
 const $ = id => document.getElementById(id);
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+let savedSnapshot = null;
+let memoryOnly = false;
+let saving = false;
 let log = seed;
 let state = replay(log);
 let role = "requester";
@@ -25,13 +29,15 @@ function feedback(id, text, error = false) {
 
 try {
   const saved = localStorage.getItem(key);
-  if (saved) {
+  if (saved !== null) {
     const candidate = JSON.parse(saved);
     state = replay(candidate);
     log = candidate;
+    savedSnapshot = saved;
   }
 } catch {
-  feedback("storage", "The saved sample could not be loaded. Showing the initial workflow.", true);
+  memoryOnly = true;
+  feedback("storage", "Saved activity could not be loaded. This sample will only change in this tab.", true);
 }
 
 function element(tag, text, className) {
@@ -48,25 +54,46 @@ function button(label, action) {
   return node;
 }
 
-function perform(action, message) {
+async function perform(action, message) {
+  if (saving) {
+    feedback("status", "A change is being saved. Try again shortly.", true);
+    return false;
+  }
   if (log.length >= 500) {
     feedback("status", "This sample has reached its activity limit.", true);
     return false;
   }
   const event = { ...action, role, at: Date.now() };
+  let candidate;
   try {
-    state = applyAction(state, event);
+    candidate = applyAction(state, event);
   } catch (error) {
     feedback("status", error.message, true);
     return false;
   }
-  log = [...log, event];
-  try {
-    localStorage.setItem(key, JSON.stringify(log));
-    feedback("storage", "");
-  } catch {
-    feedback("storage", "This browser could not persist changes. They remain available until reload.", true);
+  const nextLog = [...log, event];
+  if (!memoryOnly) {
+    saving = true;
+    try {
+      const next = JSON.stringify(nextLog);
+      const saved = await saveLog({
+        storage: localStorage, locks: navigator.locks, key, expected: savedSnapshot, next,
+      });
+      if (!saved) {
+        feedback("status", "Activity changed in another tab. Reload and review it before trying again.", true);
+        return false;
+      }
+      savedSnapshot = next;
+      feedback("storage", "");
+    } catch {
+      memoryOnly = true;
+      feedback("storage", "This browser could not persist changes. They remain available until reload.", true);
+    } finally {
+      saving = false;
+    }
   }
+  state = candidate;
+  log = nextLog;
   const previousFocus = document.activeElement;
   render();
   feedback("status", message);
@@ -152,13 +179,13 @@ $("role").addEventListener("change", event => {
 });
 $("search").addEventListener("input", renderRequests);
 $("filter").addEventListener("change", renderRequests);
-$("supplier-form").addEventListener("submit", event => {
+$("supplier-form").addEventListener("submit", async event => {
   event.preventDefault();
-  if (perform({ type: "supplier-add", name: $("supplier-name").value }, "Supplier added.")) event.target.reset();
+  if (await perform({ type: "supplier-add", name: $("supplier-name").value }, "Supplier added.")) event.target.reset();
 });
-$("request-form").addEventListener("submit", event => {
+$("request-form").addEventListener("submit", async event => {
   event.preventDefault();
-  if (perform({
+  if (await perform({
     type: "request-add", title: $("title").value, supplier: Number($("supplier").value), amount: $("amount").value,
   }, "Request submitted.")) event.target.reset();
 });
