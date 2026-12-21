@@ -16,10 +16,16 @@ The activity log and request status update after each successful action. Actions
 
 The domain module enforces role and state transitions and stores money in integer minor units. A successful action contributes to a timestamped activity log. The sample reconstructs state by replaying that local log. Repeat order issuance is rejected. Inactive suppliers cannot receive new requests or orders.
 
+## Check for conflicting decisions
+
+Open the demo in two tabs before making changes. Approve a pending request in the first tab, then try to reject it in the second. The second tab should ask you to reload. After reloading, the approval remains in the activity log.
+
+Every save compares the full stored log with the snapshot this tab loaded or last saved. This catches divergent histories even when they have the same event count. Web Locks serialize the comparison and write across cooperating tabs on the same origin. Without Web Locks the comparison still detects earlier changes, but simultaneous writes can race. If storage is unreadable or a write fails, the app warns you and continues in memory for that session. An unreadable saved log is preserved.
+
 ## Test
 
 ```sh
-node --test tests/procurement.test.mjs
+node --test tests/*.test.mjs
 CHROMIUM_PATH=/usr/bin/chromium node --test tests/browser.cjs
 ```
 
